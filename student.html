@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Read In</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f6f1e7;
+    --surface: #ffffff;
+    --surface2: #f3ede1;
+    --border: #e4dac6;
+    --accent: #b5713f;
+    --accent-soft: #f0e2cf;
+    --text: #3a322a;
+    --muted: #8c8170;
+    --shadow: 0 4px 24px rgba(106,80,47,.09);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── 상단 헤더 ── */
+  .top-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    transition: padding 0.42s ease;
+  }
+
+  /* 좌측 — 학생 이름 */
+  .hd-name {
+    position: relative;
+    display: inline-block;
+  }
+  .hd-name .label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    overflow: hidden;
+    max-height: 24px;
+    transition: max-height 0.42s ease, margin-bottom 0.42s ease, opacity 0.28s ease;
+  }
+  .hd-name .name {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -.6px;
+    line-height: 1;
+    color: var(--accent);
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: font-size 0.42s ease;
+  }
+  .hd-name .name:hover { opacity: .85; }
+  .name-arrow {
+    font-size: 16px;
+    opacity: .5;
+    transition: transform .2s;
+  }
+  .hd-name.open .name-arrow { transform: rotate(180deg); }
+
+  .logout-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(106,80,47,.15);
+    overflow: hidden;
+    display: none;
+    min-width: 140px;
+    z-index: 100;
+  }
+  .hd-name.open .logout-dropdown { display: block; }
+  .logout-btn {
+    width: 100%;
+    padding: 13px 18px;
+    background: none;
+    border: none;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--error, #c0492f);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: background .15s;
+  }
+  .logout-btn:hover { background: #fff3f0; }
+
+  /* 가운데 — 날짜/시간 */
+  .hd-datetime {
+    text-align: center;
+  }
+  .hd-datetime .date {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 5px;
+    letter-spacing: -.1px;
+    transition: font-size 0.42s ease, margin-bottom 0.42s ease;
+  }
+  .hd-datetime .time {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transition: font-size 0.42s ease;
+  }
+
+  /* 우측 — 레벨 */
+  .hd-level {
+    text-align: right;
+  }
+  .hd-level .label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    overflow: hidden;
+    max-height: 24px;
+    transition: max-height 0.42s ease, margin-bottom 0.42s ease, opacity 0.28s ease;
+  }
+  .hd-level .level {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -.4px;
+    line-height: 1;
+    color: var(--accent);
+    transition: font-size 0.42s ease;
+  }
+
+  /* 헤더 압축 상태 */
+  .top-header.compact { padding: 14px 48px; }
+  .top-header.compact .hd-name .label,
+  .top-header.compact .hd-level .label { max-height: 0; margin-bottom: 0; opacity: 0; }
+  .top-header.compact .hd-name .name { font-size: 14px; }
+  .top-header.compact .hd-datetime .date { font-size: 11px; margin-bottom: 2px; }
+  .top-header.compact .hd-datetime .time { font-size: 20px; }
+  .top-header.compact .hd-level .level { font-size: 14px; }
+
+  /* ── 중하단 콘텐츠 ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 48px;
+  }
+
+  /* 출석 버튼 */
+  .attendance-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 64px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 22px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    cursor: pointer;
+    box-shadow: 0 10px 36px rgba(181,113,63,.35);
+    transition: transform .15s, box-shadow .15s, opacity .15s;
+    user-select: none;
+  }
+  .attendance-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 44px rgba(181,113,63,.45);
+  }
+  .attendance-btn.pressing {
+    animation: btn-pop .38s ease forwards;
+  }
+  @keyframes btn-pop {
+    0%   { transform: scale(1); }
+    28%  { transform: scale(.91); }
+    62%  { transform: scale(1.06); }
+    82%  { transform: scale(.98); }
+    100% { transform: scale(1); }
+  }
+
+  /* 출석 팝업 */
+  .attendance-popup {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    box-shadow: 0 12px 36px rgba(106,80,47,.18);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 200;
+    transform: translate(-50%, calc(-100% - 16px));
+  }
+  .popup-check {
+    width: 22px; height: 22px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .skip-link {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    user-select: none;
+    background: none;
+    border: none;
+    padding: 0;
+    transition: opacity .2s, color .2s;
+  }
+  .skip-link:hover { opacity: .6; }
+
+  /* 출석 전 — 넘어가기 비활성 */
+  .skip-link.disabled {
+    color: var(--muted);
+    opacity: .45;
+    cursor: not-allowed;
+    text-decoration: none;
+  }
+  .skip-link.disabled:hover { opacity: .45; }
+
+  /* 안내 문구 */
+  .skip-hint {
+    margin-top: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -.2px;
+    opacity: 0;
+    transition: opacity .25s ease;
+    pointer-events: none;
+  }
+  .skip-hint.show { opacity: 1; }
+  .skip-hint.shake { animation: hint-shake .4s ease; }
+  @keyframes hint-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  /* 출석 완료 상태 버튼 */
+  .attendance-btn.done {
+    background: var(--accent-soft);
+    color: var(--accent);
+    cursor: default;
+    box-shadow: none;
+  }
+  .attendance-btn.done:hover { transform: none; box-shadow: none; }
+</style>
+</head>
+<body>
+
+<header class="top-header">
+  <div class="hd-name" id="name-wrap">
+    <div class="label">학생</div>
+    <div class="name" id="student-name" onclick="toggleLogout()">
+      <span id="name-text">—</span>
+      <span class="name-arrow">▾</span>
+    </div>
+    <div class="logout-dropdown">
+      <button class="logout-btn" onclick="logout()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        로그아웃
+      </button>
+    </div>
+  </div>
+
+  <div class="hd-datetime">
+    <div class="date" id="date-display">—</div>
+    <div class="time" id="time-display">—:—</div>
+  </div>
+
+  <div class="hd-level">
+    <div class="label">현재 레벨</div>
+    <div class="level" id="student-level">—</div>
+  </div>
+</header>
+
+<main class="main">
+  <button class="attendance-btn" id="attendance-btn" onclick="recordAttendance(event)">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    출석하기
+  </button>
+  <button class="skip-link" id="skip-link" onclick="skip()">넘어가기</button>
+  <div class="skip-hint" id="skip-hint">출석을 먼저 완료해 주세요</div>
+</main>
+
+<!-- 출석 완료 팝업 -->
+<div class="attendance-popup" id="attendance-popup">
+  <div class="popup-check">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  출석이 완료되었습니다
+</div>
+
+<script src="students.js"></script>
+<script>
+  // 세션에서 학생 정보 불러오기 (+ 공유 레지스트리에서 최신값 반영)
+  const stored = sessionStorage.getItem('readin_student');
+  let student = stored ? JSON.parse(stored) : { id: '1', name: '홍길동', level: 1 };
+  (function(){ const f = window.ReadinStudents && ReadinStudents.byId(student.id); if (f) student = f; })();
+
+  function lvlLabel(l){ return window.ReadinStudents ? ReadinStudents.levelLabel(l) : l; }
+  function renderProfile(){
+    document.getElementById('name-text').textContent = student.name;
+    document.getElementById('student-level').textContent = 'LEVEL - ' + lvlLabel(student.level);
+  }
+  renderProfile();
+  // 선생님이 이름/레벨을 수정하면 학생 화면에도 반영
+  setInterval(() => {
+    const f = window.ReadinStudents && ReadinStudents.byId(student.id);
+    if (f && (f.name !== student.name || String(f.level) !== String(student.level))) { student = f; renderProfile(); }
+  }, 3000);
+
+  function toggleLogout() {
+    document.getElementById('name-wrap').classList.toggle('open');
+  }
+
+  // 바깥 클릭 시 닫기
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('name-wrap').contains(e.target)) {
+      document.getElementById('name-wrap').classList.remove('open');
+    }
+  });
+
+  function logout() {
+    sessionStorage.removeItem('readin_student');
+    window.location.href = 'index.html';
+  }
+
+  // 날짜/시간 업데이트
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function fmtAmPm(h, m, s) {
+    const period = h >= 12 ? '오후' : '오전';
+    const h12 = String(h % 12 || 12).padStart(2, '0');
+    return `${period} ${h12}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  function fmtAmPmShort(h, m) {
+    const period = h >= 12 ? '오후' : '오전';
+    const h12 = String(h % 12 || 12).padStart(2, '0');
+    return `${period} ${h12}:${String(m).padStart(2,'0')}`;
+  }
+  function todayStr() {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    const day = DAYS[now.getDay()];
+    document.getElementById('date-display').textContent =
+      `${y}년 ${m}월 ${d}일 ${day}요일`;
+    document.getElementById('time-display').textContent =
+      fmtAmPm(now.getHours(), now.getMinutes(), now.getSeconds());
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  function goToMain() {
+    document.querySelector('.top-header').classList.add('compact');
+    setTimeout(() => { window.location.href = 'student-home.html'; }, 440);
+  }
+
+  // 오늘 출석 여부
+  function hasAttendedToday() {
+    const today = todayStr();
+    const existing = JSON.parse(localStorage.getItem('readin_attendance') || '[]');
+    return existing.some(r => r.studentId === student.id && r.date === today);
+  }
+
+  const CHECK_SVG = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+  // 출석 여부에 따라 화면 상태 갱신
+  function refreshUI() {
+    const attended = hasAttendedToday();
+    const btn = document.getElementById('attendance-btn');
+    const skipBtn = document.getElementById('skip-link');
+    const hint = document.getElementById('skip-hint');
+    if (attended) {
+      btn.classList.add('done');
+      btn.disabled = true;
+      btn.innerHTML = CHECK_SVG + ' 출석 완료';
+      skipBtn.classList.remove('disabled');
+      hint.classList.remove('show');
+    } else {
+      btn.classList.remove('done');
+      btn.disabled = false;
+      skipBtn.classList.add('disabled');
+      hint.classList.add('show');
+    }
+  }
+
+  // 넘어가기 — 오늘 출석을 먼저 완료해야만 사용 가능
+  function skip() {
+    if (!hasAttendedToday()) {
+      const hint = document.getElementById('skip-hint');
+      hint.classList.add('show');
+      hint.classList.remove('shake');
+      void hint.offsetWidth;   // 리플로우로 흔들림 애니메이션 재시작
+      hint.classList.add('shake');
+      return;
+    }
+    goToMain();
+  }
+
+  // 출석 처리
+  let attendanceLock = false;
+
+  function recordAttendance(event) {
+    if (attendanceLock) return;
+
+    // 오늘 이미 출석했는지 확인 (하루 1회 제한)
+    if (hasAttendedToday()) return;
+
+    attendanceLock = true;
+    const today = todayStr();
+
+    // 버튼 모션
+    const btn = document.getElementById('attendance-btn');
+    btn.classList.add('pressing');
+    btn.addEventListener('animationend', () => btn.classList.remove('pressing'), { once: true });
+
+    // 출석 기록 저장 (localStorage)
+    const now = new Date();
+    const record = {
+      studentId: student.id,
+      studentName: student.name,
+      level: student.level,
+      timestamp: now.toISOString(),
+      date: today,
+      displayDate: `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`,
+      displayTime: fmtAmPmShort(now.getHours(), now.getMinutes())
+    };
+    const records = JSON.parse(localStorage.getItem('readin_attendance') || '[]');
+    records.push(record);
+    localStorage.setItem('readin_attendance', JSON.stringify(records));
+
+    // 팝업 위치: 버튼 중앙 위
+    const popup = document.getElementById('attendance-popup');
+    const rect = btn.getBoundingClientRect();
+    popup.style.left = (rect.left + rect.width / 2) + 'px';
+    popup.style.top = rect.top + 'px';
+
+    // 페이드 인 0.4s → 유지 1s → 페이드 아웃 0.4s → 다음 화면
+    popup.style.transition = 'opacity 0.4s ease';
+    popup.style.opacity = '1';
+
+    setTimeout(() => {
+      popup.style.transition = 'opacity 0.4s ease';
+      popup.style.opacity = '0';
+      setTimeout(() => goToMain(), 400);
+    }, 400 + 1000);
+  }
+
+  // 출석 여부에 따라 넘어가기 버튼 잠금/해제 (모든 정의 이후 실행)
+  refreshUI();
+</script>
+</body>
+</html>

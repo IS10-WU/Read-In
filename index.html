@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Read In — 로그인</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f6f1e7;
+    --surface: #ffffff;
+    --surface2: #f3ede1;
+    --border: #e4dac6;
+    --accent: #b5713f;        /* 따뜻한 책/가죽 톤 */
+    --accent-hover: #9c5e30;
+    --accent-soft: #f0e2cf;
+    --teacher: #3f7d6e;        /* 선생님 강조색 */
+    --teacher-soft: #dceae5;
+    --parent: #7058b8;         /* 학부모 강조색 */
+    --parent-soft: #ece8f7;
+    --text: #3a322a;
+    --muted: #8c8170;
+    --error: #c0492f;
+    --success: #3f7d6e;
+    --shadow: 0 24px 60px rgba(106, 80, 47, .16);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  /* 배경 장식 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 55% 45% at 15% 8%, rgba(181,113,63,.10) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 45% at 85% 92%, rgba(63,125,110,.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    width: 100%;
+    max-width: 430px;
+    padding: 40px 36px;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+
+  /* 로고 */
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 6px;
+  }
+  .logo-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--accent), #d79a5b);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(181,113,63,.35);
+  }
+  .logo-name { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
+  .logo-name .in { color: var(--accent); }
+  .brand-tag {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0 0 28px 53px;
+    letter-spacing: -.2px;
+  }
+
+  /* 역할 탭 */
+  .tabs {
+    display: flex;
+    background: var(--surface2);
+    border-radius: 14px;
+    padding: 5px;
+    margin-bottom: 26px;
+    gap: 4px;
+  }
+  .tab {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 11px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .tab svg { width: 17px; height: 17px; }
+  .tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 3px 10px rgba(106,80,47,.12);
+  }
+  .tab.active.student { color: var(--accent); }
+  .tab.active.parent  { color: var(--parent); }
+  .tab.active.teacher { color: var(--teacher); }
+
+  /* 패널 */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  h2 {
+    font-size: 21px;
+    font-weight: 800;
+    margin-bottom: 5px;
+    letter-spacing: -.4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 22px;
+    line-height: 1.5;
+  }
+
+  /* 입력 필드 */
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 7px;
+  }
+  .input-wrap { position: relative; }
+  .input-wrap .icon {
+    position: absolute;
+    left: 13px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  input[type="text"],
+  input[type="email"],
+  input[type="password"] {
+    width: 100%;
+    padding: 12px 14px 12px 40px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    color: var(--text);
+    font-size: 14.5px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  input::placeholder { color: #b3a892; }
+  input:focus {
+    background: var(--surface);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(181,113,63,.15);
+  }
+  .teacher-scope input:focus {
+    border-color: var(--teacher);
+    box-shadow: 0 0 0 3px rgba(63,125,110,.15);
+  }
+  .parent-scope input:focus {
+    border-color: var(--parent);
+    box-shadow: 0 0 0 3px rgba(112,88,184,.15);
+  }
+  input.error { border-color: var(--error); }
+  .field-error {
+    font-size: 12px;
+    color: var(--error);
+    margin-top: 5px;
+    display: none;
+  }
+  .field-error.show { display: block; }
+
+  /* 비밀번호 토글 */
+  .toggle-pw {
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 2px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toggle-pw:hover { color: var(--text); }
+
+  /* 보조 줄 */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 4px 0 22px;
+  }
+  .remember {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
+  }
+  .remember input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+  .teacher-scope .remember input[type="checkbox"] { accent-color: var(--teacher); }
+  .parent-scope .remember input[type="checkbox"] { accent-color: var(--parent); }
+  .forgot {
+    font-size: 13px; color: var(--accent); text-decoration: none; font-weight: 500;
+  }
+  .teacher-scope .forgot { color: var(--teacher); }
+  .forgot:hover { text-decoration: underline; }
+
+  /* 기본 버튼 */
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { transform: scale(.98); }
+  .teacher-scope .btn-primary { background: var(--teacher); }
+  .teacher-scope .btn-primary:hover { background: #346458; }
+  .parent-scope .btn-primary { background: var(--parent); }
+  .parent-scope .btn-primary:hover { background: #5c47a0; }
+
+  /* 안내 박스 */
+  .hint {
+    margin-top: 18px;
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 11px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .hint strong { color: var(--text); font-weight: 600; }
+
+  .footer-note {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .footer-note a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .footer-note a:hover { text-decoration: underline; }
+
+  /* 토스트 */
+  #toast {
+    position: fixed;
+    bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: #fff;
+    border-radius: 11px;
+    padding: 13px 22px;
+    font-size: 13.5px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all .3s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 99;
+    box-shadow: 0 12px 30px rgba(0,0,0,.2);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.success { background: var(--success); }
+  #toast.error   { background: var(--error); }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+    </div>
+    <span class="logo-name">Read<span class="in"> In</span></span>
+  </div>
+  <p class="brand-tag">독서 논술 학원 학생 관리 시스템</p>
+
+  <div class="tabs">
+    <button class="tab student active" id="tab-student" onclick="switchRole('student')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      학생
+    </button>
+    <button class="tab parent" id="tab-parent" onclick="switchRole('parent')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      학부모
+    </button>
+    <button class="tab teacher" id="tab-teacher" onclick="switchRole('teacher')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      선생님
+    </button>
+  </div>
+
+  <!-- ── 학생 로그인 ── -->
+  <div id="panel-student" class="panel active">
+    <h2>학생 로그인</h2>
+    <p class="subtitle">선생님께 받은 아이디를 입력하세요.</p>
+
+    <form id="form-student" novalidate onsubmit="return handleStudent(event)">
+      <div class="field">
+        <label>아이디</label>
+        <div class="input-wrap">
+          <span class="icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <input type="text" id="st-id" placeholder="학생 아이디 입력" autocomplete="username" />
+        </div>
+        <div class="field-error" id="st-id-err">아이디를 입력해주세요.</div>
+      </div>
+
+      <button type="submit" class="btn-primary" style="margin-top: 8px;">로그인</button>
+    </form>
+
+    <div class="hint">
+      처음 오셨나요? 학생 계정은 <strong>담당 선생님</strong>이 발급해 드립니다.
+      받은 아이디로 로그인해 주세요.
+    </div>
+  </div>
+
+  <!-- ── 학부모 로그인 ── -->
+  <div id="panel-parent" class="panel parent-scope">
+    <h2>학부모 로그인</h2>
+    <p class="subtitle">자녀의 아이디와 동일한 비밀번호로 로그인하세요.</p>
+
+    <form id="form-parent" novalidate onsubmit="return handleParent(event)">
+      <div class="field">
+        <label>자녀 아이디</label>
+        <div class="input-wrap">
+          <span class="icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <input type="text" id="pr-id" placeholder="자녀 아이디 입력" autocomplete="username" />
+        </div>
+        <div class="field-error" id="pr-id-err">아이디를 입력해주세요.</div>
+      </div>
+
+      <div class="field">
+        <label>비밀번호</label>
+        <div class="input-wrap">
+          <span class="icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <input type="password" id="pr-pw" placeholder="비밀번호 입력" autocomplete="current-password" />
+          <button type="button" class="toggle-pw" onclick="togglePw('pr-pw',this)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="field-error" id="pr-pw-err">비밀번호를 입력해주세요.</div>
+      </div>
+
+      <button type="submit" class="btn-primary" style="margin-top:8px;">로그인</button>
+    </form>
+
+    <div class="hint">
+      비밀번호는 자녀의 <strong>아이디와 동일</strong>합니다.<br>
+      (예: 아이디 <strong>1</strong> → 비밀번호 <strong>1</strong>)
+    </div>
+  </div>
+
+  <!-- ── 선생님 로그인 ── -->
+  <div id="panel-teacher" class="panel teacher-scope">
+    <h2>선생님 로그인</h2>
+    <p class="subtitle">학생 등록, 수업 기록, 평가 관리를 위한 선생님 전용 공간입니다.</p>
+
+    <form id="form-teacher" novalidate onsubmit="return handleTeacher(event)">
+      <div class="field">
+        <label>아이디</label>
+        <div class="input-wrap">
+          <span class="icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <input type="text" id="tc-id" placeholder="아이디 입력" autocomplete="username" />
+        </div>
+        <div class="field-error" id="tc-id-err">아이디를 입력해주세요.</div>
+      </div>
+
+      <div class="field">
+        <label>비밀번호</label>
+        <div class="input-wrap">
+          <span class="icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <input type="password" id="tc-pw" placeholder="비밀번호 입력" autocomplete="current-password" />
+          <button type="button" class="toggle-pw" onclick="togglePw('tc-pw',this)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="field-error" id="tc-pw-err">비밀번호를 입력해주세요.</div>
+      </div>
+
+      <div class="row">
+        <label class="remember">
+          <input type="checkbox" id="tc-remember" /> 로그인 상태 유지
+        </label>
+        <a href="#" class="forgot" onclick="return notReady()">비밀번호를 잊으셨나요?</a>
+      </div>
+
+      <button type="submit" class="btn-primary">로그인</button>
+    </form>
+
+    <p class="footer-note">
+      아직 선생님 계정이 없으신가요? <a href="#" onclick="return notReady()">관리자에게 계정 요청</a>
+    </p>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="students.js"></script>
+<script>
+  const EYE_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const EYE_OFF_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+  const ROLES = ['student', 'parent', 'teacher'];
+  function switchRole(role) {
+    ROLES.forEach(r => {
+      document.getElementById('tab-' + r).classList.toggle('active', r === role);
+      document.getElementById('panel-' + r).classList.toggle('active', r === role);
+    });
+  }
+
+  function togglePw(id, btn) {
+    const input = document.getElementById(id);
+    const isText = input.type === 'text';
+    input.type = isText ? 'password' : 'text';
+    btn.innerHTML = isText ? EYE_SVG : EYE_OFF_SVG;
+  }
+
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function setErr(id, show) {
+    const el = document.getElementById(id + '-err');
+    const inp = document.getElementById(id);
+    if (el) el.classList.toggle('show', show);
+    if (inp) inp.classList.toggle('error', show);
+    return show;
+  }
+
+  function handleStudent(e) {
+    e.preventDefault();
+    const id = document.getElementById('st-id').value.trim();
+    if (setErr('st-id', id.length < 1)) return false;
+    const student = ReadinStudents.byId(id);
+    if (!student) {
+      document.getElementById('st-id-err').textContent = '등록되지 않은 아이디입니다.';
+      setErr('st-id', true);
+      return false;
+    }
+    sessionStorage.setItem('readin_student', JSON.stringify(student));
+    window.location.href = 'student.html';
+    return false;
+  }
+
+  function handleParent(e) {
+    e.preventDefault();
+    const id = document.getElementById('pr-id').value.trim();
+    const pw = document.getElementById('pr-pw').value.trim();
+    let err = false;
+    if (id.length < 1) { document.getElementById('pr-id-err').textContent = '아이디를 입력해주세요.'; setErr('pr-id', true); err = true; }
+    else setErr('pr-id', false);
+    if (pw.length < 1) { document.getElementById('pr-pw-err').textContent = '비밀번호를 입력해주세요.'; setErr('pr-pw', true); err = true; }
+    else setErr('pr-pw', false);
+    if (err) return false;
+    const student = ReadinStudents.byId(id);
+    if (!student) {
+      document.getElementById('pr-id-err').textContent = '등록되지 않은 아이디입니다.';
+      setErr('pr-id', true); return false;
+    }
+    if (pw !== id) {
+      document.getElementById('pr-pw-err').textContent = '비밀번호가 올바르지 않습니다.';
+      setErr('pr-pw', true); return false;
+    }
+    sessionStorage.setItem('readin_parent', JSON.stringify(student));
+    window.location.href = 'parent.html';
+    return false;
+  }
+
+  const TEACHER_ID = 'dlrudgml';
+  const TEACHER_PW = '073200';
+
+  function handleTeacher(e) {
+    e.preventDefault();
+    const id = document.getElementById('tc-id').value.trim();
+    const pw = document.getElementById('tc-pw').value;
+    let err = false;
+    if (id.length < 1) { document.getElementById('tc-id-err').textContent = '아이디를 입력해주세요.'; setErr('tc-id', true); err = true; }
+    else setErr('tc-id', false);
+    if (pw.length < 1) { document.getElementById('tc-pw-err').textContent = '비밀번호를 입력해주세요.'; setErr('tc-pw', true); err = true; }
+    else setErr('tc-pw', false);
+    if (err) return false;
+    if (id !== TEACHER_ID) { document.getElementById('tc-id-err').textContent = '등록되지 않은 아이디입니다.'; setErr('tc-id', true); return false; }
+    if (pw !== TEACHER_PW) { document.getElementById('tc-pw-err').textContent = '비밀번호가 올바르지 않습니다.'; setErr('tc-pw', true); return false; }
+    sessionStorage.setItem('readin_teacher', JSON.stringify({ id }));
+    window.location.href = 'teacher.html';
+    return false;
+  }
+
+  function notReady() {
+    toast('준비 중인 기능입니다.', 'error');
+    return false;
+  }
+
+  let toastTimer;
+  function toast(msg, type) {
+    const el = document.getElementById('toast');
+    clearTimeout(toastTimer);
+    el.textContent = msg;
+    el.className = 'show ' + (type || '');
+    toastTimer = setTimeout(() => el.className = '', 2800);
+  }
+</script>
+</body>
+</html>

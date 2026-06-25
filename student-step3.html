@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Read In</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f6f1e7;
+    --surface: #ffffff;
+    --surface2: #f3ede1;
+    --border: #e4dac6;
+    --accent: #b5713f;
+    --text: #3a322a;
+    --muted: #8c8170;
+    --shadow: 0 4px 24px rgba(106,80,47,.09);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── 상단 헤더 (압축 상태) ── */
+  .top-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .hd-name { position: relative; display: inline-block; }
+  .hd-name .name {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+    line-height: 1;
+    color: var(--accent);
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hd-name .name:hover { opacity: .85; }
+  .name-arrow { font-size: 10px; opacity: .5; transition: transform .2s; }
+  .hd-name.open .name-arrow { transform: rotate(180deg); }
+
+  .logout-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(106,80,47,.15);
+    overflow: hidden;
+    display: none;
+    min-width: 140px;
+    z-index: 100;
+  }
+  .hd-name.open .logout-dropdown { display: block; }
+  .logout-btn {
+    width: 100%; padding: 13px 18px; background: none; border: none;
+    text-align: left; font-size: 14px; font-weight: 600; color: #c0492f;
+    cursor: pointer; display: flex; align-items: center; gap: 9px;
+    transition: background .15s;
+  }
+  .logout-btn:hover { background: #fff3f0; }
+
+  .hd-datetime { text-align: center; }
+  .hd-datetime .date {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  .hd-datetime .time {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hd-level { text-align: right; }
+  .hd-level .level {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  /* ── 메인 ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 40px 48px;
+  }
+
+  .done-mark {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    background: #dceae5;
+    color: #3f7d6e;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+  }
+  .done-title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+  }
+  .done-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  /* 다른 책 읽기 버튼 */
+  .restart-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 64px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 22px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    cursor: pointer;
+    box-shadow: 0 10px 36px rgba(181,113,63,.35);
+    transition: transform .15s, box-shadow .15s;
+    user-select: none;
+  }
+  .restart-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 44px rgba(181,113,63,.45);
+  }
+  .restart-btn:active { transform: scale(.98); }
+</style>
+</head>
+<body>
+
+<header class="top-header">
+  <div class="hd-name" id="name-wrap">
+    <div class="name" id="student-name" onclick="toggleLogout()">
+      <span id="name-text">—</span>
+      <span class="name-arrow">▾</span>
+    </div>
+    <div class="logout-dropdown">
+      <button class="logout-btn" onclick="logout()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        로그아웃
+      </button>
+    </div>
+  </div>
+
+  <div class="hd-datetime">
+    <div class="date" id="date-display">—</div>
+    <div class="time" id="time-display">—:—:—</div>
+  </div>
+
+  <div class="hd-level">
+    <div class="level" id="student-level">—</div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="done-mark">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  <div class="done-title">독서 훈련을 완료했어요!</div>
+  <div class="done-sub">새로운 책으로 다시 시작할 수 있어요.</div>
+  <button class="restart-btn" onclick="restart(this)">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    다른 책 읽기
+  </button>
+</main>
+
+<script src="students.js"></script>
+<script>
+  const stored = sessionStorage.getItem('readin_student');
+  let student = stored ? JSON.parse(stored) : { id: '1', name: '홍길동', level: 1 };
+  (function(){ const f = window.ReadinStudents && ReadinStudents.byId(student.id); if (f) student = f; })();
+
+  document.getElementById('name-text').textContent = student.name;
+  document.getElementById('student-level').textContent = 'LEVEL - ' +
+    (window.ReadinStudents ? ReadinStudents.levelLabel(student.level) : student.level);
+
+  function toggleLogout() {
+    document.getElementById('name-wrap').classList.toggle('open');
+  }
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('name-wrap').contains(e.target))
+      document.getElementById('name-wrap').classList.remove('open');
+  });
+  function logout() {
+    sessionStorage.removeItem('readin_student');
+    window.location.href = 'index.html';
+  }
+
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  function fmtAmPm(h, m, s) {
+    const period = h >= 12 ? '오후' : '오전';
+    const h12 = String(h % 12 || 12).padStart(2, '0');
+    return `${period} ${h12}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  function fmtAmPmShort(h, m) {
+    const period = h >= 12 ? '오후' : '오전';
+    const h12 = String(h % 12 || 12).padStart(2, '0');
+    return `${period} ${h12}:${String(m).padStart(2,'0')}`;
+  }
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('date-display').textContent =
+      `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일`;
+    document.getElementById('time-display').textContent =
+      fmtAmPm(now.getHours(), now.getMinutes(), now.getSeconds());
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  /* ── 다른 책 읽기 — 책 기록 완료 처리 후 재시작 ── */
+  const R_KEY = 'readin_reading_' + student.id;
+  function restart(btn) {
+    // 이번 책을 '완료'로 표시 (선생님 화면 readin_books 기록)
+    const R = JSON.parse(localStorage.getItem(R_KEY) || 'null');
+    if (R && R.bookId) {
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      const arr = JSON.parse(localStorage.getItem('readin_books') || '[]');
+      const b = arr.find(x => x.id === R.bookId);
+      if (b) {
+        b.completed = true;
+        b.completedDate = today;
+        b.noteSubmitted = true;
+        if (!b.activityDates) b.activityDates = [];
+        if (!b.activityDates.includes(today)) b.activityDates.push(today);
+        b.activityDates.sort();
+        localStorage.setItem('readin_books', JSON.stringify(arr));
+      }
+    }
+    // 독서 훈련 상태 초기화 → 책 이름 입력부터 다시
+    localStorage.removeItem(R_KEY);
+    localStorage.removeItem('readin_inspection_' + student.id);
+    window.location.href = 'student-home.html';
+  }
+</script>
+</body>
+</html>

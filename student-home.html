@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Read In</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f6f1e7;
+    --surface: #ffffff;
+    --surface2: #f3ede1;
+    --border: #e4dac6;
+    --accent: #b5713f;
+    --text: #3a322a;
+    --muted: #8c8170;
+    --shadow: 0 4px 24px rgba(106,80,47,.09);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── 상단 헤더 (압축 상태) ── */
+  .top-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  /* 좌측 — 이름 */
+  .hd-name { position: relative; display: inline-block; }
+  .hd-name .name {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+    line-height: 1;
+    color: var(--accent);
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hd-name .name:hover { opacity: .85; }
+  .name-arrow { font-size: 10px; opacity: .5; transition: transform .2s; }
+  .hd-name.open .name-arrow { transform: rotate(180deg); }
+
+  .logout-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(106,80,47,.15);
+    overflow: hidden;
+    display: none;
+    min-width: 140px;
+    z-index: 100;
+  }
+  .hd-name.open .logout-dropdown { display: block; }
+  .logout-btn {
+    width: 100%; padding: 13px 18px; background: none; border: none;
+    text-align: left; font-size: 14px; font-weight: 600; color: #c0492f;
+    cursor: pointer; display: flex; align-items: center; gap: 9px;
+    transition: background .15s;
+  }
+  .logout-btn:hover { background: #fff3f0; }
+
+  /* 가운데 — 날짜/시간 */
+  .hd-datetime { text-align: center; }
+  .hd-datetime .date {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  .hd-datetime .time {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 우측 — 레벨 */
+  .hd-level { text-align: right; }
+  .hd-level .level {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  /* ── 메인 ── */
+  .main {
+    flex: 1;
+    padding: 36px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* 훈련 줄(패널) */
+  .train-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 22px 28px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 24px;
+    min-height: 96px;
+  }
+
+  /* 좌측 — 훈련 이름 */
+  .train-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -.4px;
+  }
+  .train-title .sub {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0;
+  }
+
+  /* 중앙 — 타이머 */
+  .train-timer {
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    text-align: center;
+    transition: color .3s;
+  }
+  .train-timer.running { color: var(--accent); }
+  .train-timer.done { color: #c0492f; }
+
+  /* 우측 — 버튼 영역 */
+  .train-controls {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .tbtn {
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    transition: transform .15s, box-shadow .15s, opacity .15s;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .tbtn:hover { transform: translateY(-2px); }
+  .tbtn.pressing { animation: tbtn-pop .34s ease; }
+  @keyframes tbtn-pop {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(.9); }
+    65%  { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+
+  /* 큰 단일 버튼 (시작 / 중지) */
+  .tbtn-main {
+    padding: 16px 40px;
+    font-size: 17px;
+  }
+  .tbtn-start { background: var(--accent); box-shadow: 0 6px 20px rgba(181,113,63,.32); }
+  .tbtn-stop  { background: #c0492f; box-shadow: 0 6px 20px rgba(192,73,47,.30); }
+
+  /* 작은 버튼 쌍 (재시작 / 초기화) */
+  .tbtn-half {
+    padding: 12px 22px;
+    font-size: 14px;
+  }
+  .tbtn-resume { background: var(--accent); box-shadow: 0 4px 14px rgba(181,113,63,.28); }
+  .tbtn-reset  { background: var(--muted); box-shadow: 0 4px 14px rgba(140,129,112,.28); }
+
+  /* ── 종료 모달 ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(58,50,42,.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .4s ease;
+    z-index: 300;
+  }
+  .modal-overlay.show { opacity: 1; pointer-events: auto; }
+
+  .modal-box {
+    background: var(--surface);
+    border-radius: 26px;
+    padding: 48px 56px;
+    text-align: center;
+    box-shadow: 0 30px 80px rgba(0,0,0,.3);
+    transform: translateY(24px) scale(.96);
+    transition: transform .4s cubic-bezier(.2,.8,.3,1);
+    max-width: 440px;
+    width: calc(100% - 48px);
+  }
+  .modal-overlay.show .modal-box { transform: translateY(0) scale(1); }
+
+  .modal-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -.6px;
+    margin-bottom: 28px;
+    color: var(--accent);
+  }
+  .modal-clock {
+    width: 120px; height: 120px;
+    margin: 0 auto 32px;
+    color: var(--accent);
+  }
+  .modal-end-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .modal-end-btn:hover { background: #9c5e30; }
+  .modal-end-btn:active { transform: scale(.98); }
+
+  /* ── 독서 훈련 패널 ── */
+  .reading-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 28px 32px 30px;
+  }
+  .reading-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+    margin-bottom: 22px;
+  }
+  .book-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  .book-row input {
+    flex: 1;
+    padding: 13px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .book-row input::placeholder { color: #b3a892; }
+  .book-row input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(181,113,63,.15);
+    background: #fff;
+  }
+
+  /* 공통 버튼 */
+  .btn {
+    border: none;
+    border-radius: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    background: var(--accent);
+    transition: transform .12s, opacity .15s, background .2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .btn:hover { opacity: .9; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.pressing { animation: tbtn-pop .34s ease; }
+  .btn-save { padding: 0 26px; }
+  .btn-sm { padding: 11px 20px; font-size: 14px; }
+  .btn-ghost { background: var(--muted); }
+  .btn-green { background: #3f7d6e; }
+
+  /* 섹션 (얇은 실선 구분) */
+  .sec {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 2px;
+    border-top: 1px solid var(--border);
+  }
+  .sec:first-of-type { margin-top: 16px; }
+  .sec-label { font-size: 16px; font-weight: 700; }
+  .sec-body { display: flex; align-items: center; gap: 16px; }
+  .sec-body .scale { flex: 1; }
+  .sec-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  /* 점수 스케일 */
+  .scale { display: flex; gap: 6px; }
+  .scale-cell {
+    flex: 1;
+    border: none;
+    border-radius: 9px;
+    padding: 13px 0;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .12s, filter .15s, box-shadow .15s, opacity .15s;
+  }
+  .scale-cell:hover { transform: translateY(-2px); }
+  .scale.fixed { pointer-events: none; }
+  .scale.fixed .scale-cell:not(.selected) { opacity: .35; }
+
+  .tier-low  { background: #f1d9d1; color: #a14a30; }
+  .tier-mid  { background: #ece2cf; color: #8a6938; }
+  .tier-high { background: #d8e7de; color: #3a6a5b; }
+  .scale-cell.selected.tier-low  { background: #c0492f; color: #fff; box-shadow: 0 4px 12px rgba(192,73,47,.3); }
+  .scale-cell.selected.tier-mid  { background: #b5713f; color: #fff; box-shadow: 0 4px 12px rgba(181,113,63,.3); }
+  .scale-cell.selected.tier-high { background: #3f7d6e; color: #fff; box-shadow: 0 4px 12px rgba(63,125,110,.3); }
+
+  /* 책 읽기 입력칸 */
+  .progress-input {
+    flex: 1;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .progress-input::placeholder { color: #b3a892; }
+  .progress-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(181,113,63,.15);
+    background: #fff;
+  }
+  .progress-input:disabled { opacity: .6; cursor: not-allowed; }
+
+  /* 독서 퀴즈 펼침 애니메이션 */
+  .quiz-wrap {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height .5s ease, opacity .4s ease;
+  }
+  .quiz-wrap.open { max-height: 180px; opacity: 1; }
+
+  /* 독서 노트 작성 펼침 애니메이션 */
+  .note-wrap {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height .5s ease, opacity .4s ease;
+  }
+  .note-wrap.open { max-height: 180px; opacity: 1; }
+  .note-desc { flex: 1; font-size: 14px; color: var(--muted); letter-spacing: -.2px; }
+
+  /* ── 검사 대기 큰 창 ── */
+  .inspect-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(58,50,42,.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .45s ease;
+    z-index: 400;
+  }
+  .inspect-overlay.show { opacity: 1; pointer-events: auto; }
+
+  .inspect-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 34px;
+    transform: scale(.94);
+    transition: transform .45s cubic-bezier(.2,.8,.3,1);
+  }
+  .inspect-overlay.show .inspect-box { transform: scale(1); }
+
+  .inspect-spinner { width: 124px; height: 124px; position: relative; }
+  .spin-ring {
+    position: absolute; inset: 0;
+    border: 9px solid rgba(255,255,255,.25);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin-check {
+    position: absolute; inset: 0; margin: auto;
+    width: 64px; height: 64px;
+    color: #fff;
+    opacity: 0;
+    transform: scale(.2);
+  }
+
+  /* 통과 — 빠른 회전 후 초록 체크 */
+  .inspect-spinner.success .spin-ring {
+    border: 9px solid #3f7d6e;
+    border-top-color: #fff;
+    background: #3f7d6e;
+    animation: spin-fast .7s cubic-bezier(.3,0,.2,1) forwards;
+  }
+  @keyframes spin-fast {
+    0%   { transform: rotate(0deg);   border-top-color: #fff; }
+    70%  { transform: rotate(1080deg); border-top-color: #fff; }
+    100% { transform: rotate(1080deg); border-top-color: #3f7d6e; }
+  }
+  .inspect-spinner.success .spin-check {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity .3s .55s ease, transform .45s .55s cubic-bezier(.2,.8,.3,1);
+  }
+
+  .inspect-text {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+    color: #fff;
+  }
+  .inspect-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,.7);
+    margin-top: -22px;
+  }
+
+  /* ── 회전 훈련 완료 배지 ── */
+  .train-timer.complete { color: #3f7d6e; font-size: 30px; }
+  .rt-done-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 28px;
+    background: #dceae5; color: #3f7d6e;
+    border-radius: 14px;
+    font-size: 16px; font-weight: 700;
+    letter-spacing: -.2px;
+    cursor: default; user-select: none;
+  }
+
+  /* ── 책 관리 버튼 (다른 책 / 불러오기) ── */
+  .book-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 2px;
+  }
+  .book-action-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    font-size: 16px; font-weight: 700;
+    letter-spacing: -.3px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow);
+    transition: transform .15s, box-shadow .15s, background .15s, opacity .15s;
+    user-select: none;
+  }
+  .book-action-btn svg { width: 20px; height: 20px; }
+  .book-action-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(181,113,63,.18); }
+  .book-action-btn:active { transform: scale(.98); }
+  .book-action-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .book-action-btn.primary:hover { box-shadow: 0 12px 30px rgba(181,113,63,.32); }
+
+  /* ── 미완료 책 불러오기 모달 ── */
+  .load-overlay {
+    position: fixed; inset: 0;
+    background: rgba(58,50,42,.45);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+    z-index: 350;
+    padding: 24px;
+  }
+  .load-overlay.show { opacity: 1; pointer-events: auto; }
+  .load-box {
+    background: var(--surface);
+    border-radius: 22px;
+    width: 100%; max-width: 480px; max-height: 78vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,.3);
+    transform: translateY(16px) scale(.97);
+    transition: transform .28s cubic-bezier(.2,.8,.3,1);
+  }
+  .load-overlay.show .load-box { transform: none; }
+  .load-head {
+    padding: 22px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .load-head .lh-title { font-size: 18px; font-weight: 800; letter-spacing: -.4px; }
+  .load-head .lh-sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .load-close {
+    background: var(--surface2); border: none;
+    width: 32px; height: 32px; border-radius: 9px;
+    cursor: pointer; color: var(--muted);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: background .15s;
+  }
+  .load-close:hover { background: var(--border); color: var(--text); }
+  .load-body { padding: 12px 16px 18px; overflow-y: auto; }
+  .load-body::-webkit-scrollbar { width: 8px; }
+  .load-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+  .load-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 15px 14px; border-radius: 14px; cursor: pointer;
+    border: 1px solid transparent;
+    transition: background .15s, border-color .15s;
+  }
+  .load-row:hover { background: var(--surface2); border-color: var(--border); }
+  .load-row + .load-row { margin-top: 6px; }
+  .load-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--surface2); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .load-info { flex: 1; min-width: 0; }
+  .load-name { font-size: 16px; font-weight: 800; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .load-steps { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .load-step { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+  .load-step.done { background: #dceae5; color: #3f7d6e; }
+  .load-step.todo { background: var(--surface2); color: #b3a892; }
+  .load-chev { color: var(--muted); flex-shrink: 0; }
+  .load-empty { text-align: center; padding: 42px 0 34px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .load-empty .ic { font-size: 32px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<header class="top-header">
+  <div class="hd-name" id="name-wrap">
+    <div class="name" id="student-name" onclick="toggleLogout()">
+      <span id="name-text">—</span>
+      <span class="name-arrow">▾</span>
+    </div>
+    <div class="logout-dropdown">
+      <button class="logout-btn" onclick="logout()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        로그아웃
+      </button>
+    </div>
+  </div>
+
+  <div class="hd-datetime">
+    <div class="date" id="date-display">—</div>
+    <div class="time" id="time-display">—:—:—</div>
+  </div>
+
+  <div class="hd-level">
+    <div class="level" id="student-level">—</div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- 1번째 줄: 회전 훈련 -->
+  <section class="train-row">
+    <div class="train-title">
+      회전 훈련
+      <span class="sub">1분 동안 집중해서 훈련하세요</span>
+    </div>
+
+    <div class="train-timer" id="rt-timer">01:00</div>
+
+    <div class="train-controls" id="rt-controls">
+      <!-- 버튼은 JS로 렌더링 -->
+    </div>
+  </section>
+
+  <!-- 2번째 줄: 독서 훈련 -->
+  <section class="reading-panel">
+    <h3 class="reading-title">독서 훈련</h3>
+
+    <!-- 책 이름 -->
+    <div class="book-row">
+      <input type="text" id="book-name" placeholder="책 이름을 입력하세요" />
+      <button class="btn btn-save" id="book-save">저장</button>
+    </div>
+
+    <!-- 단어 섹션 -->
+    <div class="sec">
+      <div class="sec-label">단어</div>
+      <div class="sec-body">
+        <div class="scale" id="word-scale"></div>
+        <div class="sec-actions" id="word-actions"></div>
+      </div>
+    </div>
+
+    <!-- 책 읽기 섹션 -->
+    <div class="sec">
+      <div class="sec-label">책 읽기</div>
+      <div class="sec-body">
+        <input type="text" class="progress-input" id="reading-progress" placeholder="어디까지 읽었나요? (예: 52)" inputmode="numeric" pattern="[0-9]*" />
+        <div class="sec-actions">
+          <button class="btn btn-sm" id="reading-save" onclick="readingSave(this)">저장</button>
+          <button class="btn btn-sm btn-green" id="reading-finish" onclick="readingFinish(this)">다 읽음</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 독서 퀴즈 섹션 (다 읽음 시 펼쳐짐) -->
+    <div class="quiz-wrap" id="quiz-wrap">
+      <div class="sec">
+        <div class="sec-label">독서 퀴즈</div>
+        <div class="sec-body">
+          <div class="scale" id="quiz-scale"></div>
+          <div class="sec-actions">
+            <button class="btn btn-sm" id="quiz-done" onclick="quizDone(this)">완료</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 독서 노트 작성 섹션 (퀴즈 통과 시 펼쳐짐) -->
+    <div class="note-wrap" id="note-wrap">
+      <div class="sec">
+        <div class="sec-label">독서 노트 작성</div>
+        <div class="sec-body">
+          <div class="note-desc">독서 노트를 작성한 뒤 검사를 받아보세요.</div>
+          <div class="sec-actions">
+            <button class="btn btn-sm btn-green" id="note-submit" onclick="submitInspection(this)">검사 받기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 책 관리: 다른 책 시작 / 미완료 책 불러오기 -->
+  <div class="book-actions">
+    <button class="book-action-btn primary" onclick="startNewBook()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      다른 책 읽기
+    </button>
+    <button class="book-action-btn" onclick="openLoadModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v13h18V7"/><path d="M3 7l2-3h14l2 3"/><path d="M12 11v5"/><path d="M9.5 13.5 12 11l2.5 2.5"/></svg>
+      미완료 책 불러오기
+    </button>
+  </div>
+
+</main>
+
+<!-- 미완료 책 불러오기 모달 -->
+<div class="load-overlay" id="load-overlay">
+  <div class="load-box">
+    <div class="load-head">
+      <div>
+        <div class="lh-title">미완료 책 불러오기</div>
+        <div class="lh-sub">훈련을 마치지 않은 책을 선택해 이어서 진행하세요.</div>
+      </div>
+      <button class="load-close" onclick="closeLoadModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="load-body" id="load-body"></div>
+  </div>
+</div>
+
+<!-- 검사 대기 큰 창 -->
+<div class="inspect-overlay" id="inspect-overlay">
+  <div class="inspect-box">
+    <div class="inspect-spinner" id="inspect-spinner">
+      <div class="spin-ring"></div>
+      <svg class="spin-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div>
+      <div class="inspect-text" id="inspect-text">검사 대기 중</div>
+    </div>
+  </div>
+</div>
+
+<!-- 회전 훈련 종료 모달 -->
+<div class="modal-overlay" id="rt-modal">
+  <div class="modal-box">
+    <div class="modal-title">회전 훈련 종료!</div>
+    <svg class="modal-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="13" r="8"/>
+      <path d="M12 9v4l2.5 2.5"/>
+      <path d="M5 3 2 6"/>
+      <path d="M22 6l-3-3"/>
+      <path d="M9 2h6"/>
+    </svg>
+    <button class="modal-end-btn" onclick="endRotation()">종료</button>
+  </div>
+</div>
+
+<script src="students.js"></script>
+<script>
+  const stored = sessionStorage.getItem('readin_student');
+  let student = stored ? JSON.parse(stored) : { id: '1', name: '홍길동', level: 1 };
+  (function(){ const f = window.ReadinStudents && ReadinStudents.byId(student.id); if (f) student = f; })();
+
+  function lvlLabel(l){ return window.ReadinStudents ? ReadinStudents.levelLabel(l) : l; }
+  function renderProfile(){
+    document.getElementById('name-text').textContent = student.name;
+    document.getElementById('student-level').textContent = 'LEVEL - ' + lvlLabel(student.level);
+  }
+  renderProfile();
+  setInterval(() => {
+    const f = window.ReadinStudents && ReadinStudents.byId(student.id);
+    if (f && (f.name !== student.name || String(f.level) !== String(student.level))) { student = f; renderProfile(); }
+  }, 3000);
+
+  function toggleLogout() {
+    document.getElementById('name-wrap').classList.toggle('open');
+  }
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('name-wrap').contains(e.target))
+      document.getElementById('name-wrap').classList.remove('open');
+  });
+  function logout() {
+    sessionStorage.removeItem('readin_student');
+    window.location.href = 'index.html';
+  }
+
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  function fmtAmPm(h, m, s) {
+    const period = h >= 12 ? '오후' : '오전';
+    const h12 = String(h % 12 || 12).padStart(2, '0');
+    return `${period} ${h12}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  function fmtAmPmShort(h, m) {
+    const period = h >= 12 ? '오후' : '오전';
+    const h12 = String(h % 12 || 12).padStart(2, '0');
+    return `${period} ${h12}:${String(m).padStart(2,'0')}`;
+  }
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('date-display').textContent =
+      `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일`;
+    document.getElementById('time-display').textContent =
+      fmtAmPm(now.getHours(), now.getMinutes(), now.getSeconds());
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  /* ── 회전 훈련 타이머 ── */
+  const RT_TOTAL = 60; // 1분
+  let rtRemaining = RT_TOTAL;
+  let rtInterval = null;
+  let rtState = 'idle'; // idle | running | paused
+  let rtDoneToday = false; // 오늘 회전 훈련 완료 여부 (하루 1회)
+
+  const rtTimerEl = document.getElementById('rt-timer');
+  const rtControlsEl = document.getElementById('rt-controls');
+  const rtModal = document.getElementById('rt-modal');
+
+  function fmt(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function renderTimer() {
+    if (rtDoneToday) return; // 완료 상태에서는 '완료' 표시 유지
+    rtTimerEl.textContent = fmt(rtRemaining);
+  }
+
+  // 버튼 누름 모션
+  function pop(btn) {
+    btn.classList.add('pressing');
+    btn.addEventListener('animationend', () => btn.classList.remove('pressing'), { once: true });
+  }
+
+  function renderControls() {
+    if (rtDoneToday) {
+      rtControlsEl.innerHTML =
+        `<div class="rt-done-badge">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          오늘 훈련 완료
+        </div>`;
+      return;
+    }
+    if (rtState === 'idle') {
+      rtControlsEl.innerHTML =
+        `<button class="tbtn tbtn-main tbtn-start" onclick="rtStart(this)">시작</button>`;
+    } else if (rtState === 'running') {
+      rtControlsEl.innerHTML =
+        `<button class="tbtn tbtn-main tbtn-stop" onclick="rtStop(this)">중지</button>`;
+    } else if (rtState === 'paused') {
+      rtControlsEl.innerHTML =
+        `<button class="tbtn tbtn-half tbtn-resume" onclick="rtResume(this)">재시작</button>
+         <button class="tbtn tbtn-half tbtn-reset" onclick="rtReset(this)">초기화</button>`;
+    }
+  }
+
+  function tick() {
+    rtRemaining--;
+    renderTimer();
+    if (rtRemaining <= 0) {
+      clearInterval(rtInterval);
+      rtInterval = null;
+      rtState = 'idle';
+      rtTimerEl.classList.remove('running');
+      rtTimerEl.classList.add('done');
+      openModal();
+    }
+  }
+
+  function rtStart(btn) {
+    pop(btn);
+    rtState = 'running';
+    rtTimerEl.classList.add('running');
+    rtTimerEl.classList.remove('done');
+    rtInterval = setInterval(tick, 1000);
+    setTimeout(renderControls, 120);
+  }
+
+  function rtStop(btn) {
+    pop(btn);
+    clearInterval(rtInterval);
+    rtInterval = null;
+    rtState = 'paused';
+    rtTimerEl.classList.remove('running');
+    setTimeout(renderControls, 120);
+  }
+
+  function rtResume(btn) {
+    pop(btn);
+    rtState = 'running';
+    rtTimerEl.classList.add('running');
+    rtInterval = setInterval(tick, 1000);
+    setTimeout(renderControls, 120);
+  }
+
+  function rtReset(btn) {
+    pop(btn);
+    clearInterval(rtInterval);
+    rtInterval = null;
+    rtState = 'idle';
+    rtRemaining = RT_TOTAL;
+    rtTimerEl.classList.remove('running', 'done');
+    renderTimer();
+    setTimeout(renderControls, 120);
+  }
+
+  function openModal() {
+    rtModal.classList.add('show');
+  }
+
+  function endRotation() {
+    // 모달 닫기
+    rtModal.classList.remove('show');
+
+    // 회전 훈련 완료 기록 (선생님 화면에서 O/X 확인용)
+    const now = new Date();
+    const dateKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    const records = JSON.parse(localStorage.getItem('readin_rotation') || '[]');
+    records.push({
+      studentId: student.id,
+      studentName: student.name,
+      level: student.level,
+      dateKey,
+      timestamp: now.toISOString(),
+      displayDate: `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`,
+      displayTime: fmtAmPmShort(now.getHours(), now.getMinutes())
+    });
+    localStorage.setItem('readin_rotation', JSON.stringify(records));
+
+    // 오늘 훈련 완료 상태로 잠금 (다음날 전까지 다시 못 함)
+    rtDoneToday = true;
+    rtState = 'idle';
+    rtRemaining = RT_TOTAL;
+    applyRotationDone();
+  }
+
+  // 오늘 회전 훈련 기록 존재 여부 (학생 본인 완료 또는 선생님 '시행함')
+  function rotRecToday() {
+    const today = todayStr();
+    const arr = JSON.parse(localStorage.getItem('readin_rotation') || '[]');
+    return arr.some(r => r.studentId === student.id && (r.date || r.dateKey) === today);
+  }
+  // 완료 표시 적용
+  function applyRotationDone() {
+    rtTimerEl.classList.remove('running', 'done');
+    rtTimerEl.classList.add('complete');
+    rtTimerEl.textContent = '완료';
+    renderControls();
+  }
+  // 다시 가능 상태로 복귀 (선생님이 '미시행'으로 변경 시)
+  function clearRotationDone() {
+    rtDoneToday = false;
+    rtState = 'idle';
+    rtRemaining = RT_TOTAL;
+    clearInterval(rtInterval); rtInterval = null;
+    rtTimerEl.classList.remove('complete', 'running', 'done');
+    renderTimer();
+    renderControls();
+  }
+  // 선생님 수정/본인 완료를 반영해 회전 훈련 상태 동기화
+  function syncRotationState() {
+    const done = rotRecToday();
+    if (done && !rtDoneToday) {
+      // 선생님이 '시행함'으로 설정 → 완료 화면으로
+      clearInterval(rtInterval); rtInterval = null;
+      rtDoneToday = true; rtState = 'idle'; rtRemaining = RT_TOTAL;
+      applyRotationDone();
+    } else if (!done && rtDoneToday) {
+      // 선생님이 '미시행'으로 변경 → 다시 훈련 가능
+      clearRotationDone();
+    }
+  }
+
+  renderTimer();
+  renderControls();
+  syncRotationState();                  // 로드 시 오늘 완료 여부 반영
+  setInterval(syncRotationState, 2000); // 선생님 변경 실시간 반영
+
+  /* ── 독서 훈련 ── */
+  const R_KEY = 'readin_reading_' + student.id;
+  let R = {
+    bookName: '', bookSaved: false, wordScore: null, wordFixed: false,
+    readingProgress: '', finished: false, quizScore: null, noteStage: false,
+    bookId: null, noteSubmitted: false
+  };
+  const savedR = localStorage.getItem(R_KEY);
+  if (savedR) { try { R = Object.assign(R, JSON.parse(savedR)); } catch (e) {} }
+  let lastRSig = localStorage.getItem(R_KEY);   // 외부(선생님) 변경 감지용
+  function saveR() { const s = JSON.stringify(R); localStorage.setItem(R_KEY, s); lastRSig = s; }
+
+  /* ── 선생님용 책별 누적 기록 (readin_books) ──
+     책 이름을 저장하는 순간 기록이 생성되고, 이후 학생이 각 섹션을 입력할 때마다
+     같은 책 기록이 갱신된다. 입력한 날짜는 activityDates 에 누적되어,
+     여러 날에 걸쳐 한 책을 훈련해도 선생님 달력의 해당 날짜들에 모두 표시된다. */
+  function todayStr() {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+  }
+  const BOOKS_KEY = 'readin_books';
+  function getBooks() { try { return JSON.parse(localStorage.getItem(BOOKS_KEY) || '[]'); } catch (e) { return []; } }
+  function setBooks(a) { localStorage.setItem(BOOKS_KEY, JSON.stringify(a)); }
+
+  // 현재 R 상태를 책 기록에 반영하고 오늘을 활동일로 추가
+  function syncBook() {
+    if (!R.bookId) return;
+    const arr = getBooks();
+    let b = arr.find(x => x.id === R.bookId);
+    const today = todayStr();
+    if (!b) {
+      b = {
+        id: R.bookId, studentId: student.id, studentName: student.name, level: student.level,
+        bookName: '', wordScore: null, readingProgress: '', finished: false,
+        quizScore: null, noteSubmitted: false,
+        startDate: today, activityDates: [], completed: false, completedDate: null
+      };
+      arr.push(b);
+    }
+    b.studentName = student.name;
+    b.level = student.level;
+    b.bookName = R.bookName;
+    b.bookSaved = !!R.bookSaved;
+    b.wordScore = (R.wordScore === '' ? null : R.wordScore);
+    b.wordFixed = !!R.wordFixed;
+    b.readingProgress = R.readingProgress;
+    b.finished = R.finished;
+    b.quizScore = (R.quizScore === '' ? null : R.quizScore);
+    b.noteStage = !!R.noteStage;
+    b.noteSubmitted = !!R.noteSubmitted;
+    if (!b.activityDates) b.activityDates = [];
+    if (!b.activityDates.includes(today)) b.activityDates.push(today);
+    b.activityDates.sort();
+    setBooks(arr);
+  }
+
+  const WORD_VALUES = [0,1,2,3,4,5,6,7,8,9,10];
+  const QUIZ_VALUES = [0,10,20,30,40,50,60,70,80,90,100];
+  const wordTier = v => v <= 3 ? 'low' : v <= 6 ? 'mid' : 'high';
+  const quizTier = v => v <= 60 ? 'low' : 'high';
+
+  function buildScale(container, values, tierFn, getSel, onPick) {
+    container.innerHTML = '';
+    values.forEach(v => {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'scale-cell tier-' + tierFn(v) + (getSel() === v ? ' selected' : '');
+      c.textContent = v;
+      c.onclick = () => onPick(v);
+      container.appendChild(c);
+    });
+  }
+
+  const bookNameEl = document.getElementById('book-name');
+  const bookSaveBtn = document.getElementById('book-save');
+  const wordScaleEl = document.getElementById('word-scale');
+  const wordActionsEl = document.getElementById('word-actions');
+  const readingInput = document.getElementById('reading-progress');
+  const readingFinishBtn = document.getElementById('reading-finish');
+  const readingSaveBtn = document.getElementById('reading-save');
+
+  // 책 읽기 입력칸 — 숫자만 허용
+  readingInput.addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+  });
+  const quizScaleEl = document.getElementById('quiz-scale');
+  const quizWrap = document.getElementById('quiz-wrap');
+
+  // 책 이름 저장 / 수정 토글
+  function renderBook() {
+    bookNameEl.disabled = R.bookSaved;
+    bookSaveBtn.textContent = R.bookSaved ? '수정' : '저장';
+    bookSaveBtn.className = R.bookSaved ? 'btn btn-save btn-ghost' : 'btn btn-save';
+    bookSaveBtn.onclick = () => (R.bookSaved ? bookEdit() : bookSave());
+  }
+  function bookSave() {
+    pop(bookSaveBtn);
+    R.bookName = bookNameEl.value;
+    R.bookSaved = true;
+    if (R.bookName.trim()) {
+      if (!R.bookId) R.bookId = 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      saveR();
+      syncBook();
+    } else {
+      saveR();
+    }
+    setTimeout(renderBook, 130);
+  }
+  function bookEdit() {
+    pop(bookSaveBtn);
+    R.bookSaved = false;
+    saveR();
+    renderBook();
+    bookNameEl.focus();
+  }
+
+  // 단어 섹션
+  function renderWord() {
+    buildScale(wordScaleEl, WORD_VALUES, wordTier, () => R.wordScore, v => {
+      if (R.wordFixed) return;
+      R.wordScore = v; saveR(); renderWord();
+    });
+    wordScaleEl.classList.toggle('fixed', R.wordFixed);
+    wordActionsEl.innerHTML = R.wordFixed
+      ? `<button class="btn btn-sm btn-ghost" onclick="wordEdit(this)">수정</button>`
+      : `<button class="btn btn-sm" onclick="wordDone(this)">완료</button>`;
+  }
+  window.wordDone = function (btn) {
+    if (R.wordScore === null) return;
+    pop(btn);
+    setTimeout(() => { R.wordFixed = true; saveR(); syncBook(); renderWord(); }, 130);
+  };
+  window.wordEdit = function (btn) {
+    pop(btn);
+    setTimeout(() => { R.wordFixed = false; R.wordScore = null; saveR(); syncBook(); renderWord(); }, 130);
+  };
+
+  // 책 읽기 섹션
+  window.readingSave = function (btn) {
+    pop(btn);
+    R.readingProgress = readingInput.value;
+    saveR();
+    syncBook();
+    btn.textContent = '저장됨';
+    setTimeout(() => { btn.textContent = '저장'; }, 1200);
+  };
+  window.readingFinish = function (btn) {
+    pop(btn);
+    R.readingProgress = readingInput.value;
+    R.finished = true;
+    saveR();
+    syncBook();
+    applyFinished();
+  };
+  function applyFinished() {
+    readingInput.disabled = R.finished;
+    readingSaveBtn.disabled = R.finished;
+    readingFinishBtn.disabled = R.finished;
+    quizWrap.classList.toggle('open', R.finished);
+  }
+
+  // 독서 퀴즈 섹션
+  function renderQuiz() {
+    buildScale(quizScaleEl, QUIZ_VALUES, quizTier, () => R.quizScore, v => {
+      R.quizScore = v; saveR(); renderQuiz();
+    });
+  }
+  window.quizDone = function (btn) {
+    if (R.quizScore === null) return;
+    pop(btn);
+    if (R.quizScore >= 70) {
+      // 통과 → 독서 노트 작성 섹션 펼침
+      setTimeout(() => {
+        R.noteStage = true;
+        saveR();
+        syncBook();
+        lockQuiz();
+        document.getElementById('note-wrap').classList.add('open');
+      }, 220);
+    } else {
+      // 미통과 → 책 읽기 + 독서 퀴즈 초기화, 퀴즈 섹션 접힘
+      setTimeout(() => {
+        R.readingProgress = '';
+        R.finished = false;
+        R.quizScore = null;
+        saveR();
+        syncBook();
+        readingInput.value = '';
+        readingInput.disabled = false;
+        readingSaveBtn.disabled = false;
+        readingFinishBtn.disabled = false;
+        quizWrap.classList.remove('open');
+        renderQuiz();
+      }, 220);
+    }
+  };
+
+  function lockQuiz() {
+    quizScaleEl.classList.add('fixed');
+    const qb = document.getElementById('quiz-done');
+    if (qb) qb.disabled = true;
+  }
+
+  /* ── 독서 노트 검사 (선생님 연동) ── */
+  const INS_KEY = 'readin_inspection_' + student.id;
+  const noteWrap = document.getElementById('note-wrap');
+  const noteSubmitBtn = document.getElementById('note-submit');
+  const inspectOverlay = document.getElementById('inspect-overlay');
+  const inspectSpinner = document.getElementById('inspect-spinner');
+  const inspectText = document.getElementById('inspect-text');
+  let inspectPoll = null;
+
+  function buildInspection(status) {
+    const now = new Date();
+    return {
+      studentId: student.id, studentName: student.name, level: student.level,
+      bookId: R.bookId, bookName: R.bookName, wordScore: R.wordScore,
+      readingProgress: R.readingProgress, quizScore: R.quizScore,
+      status,
+      submittedAt: now.toISOString(),
+      submittedTime: fmtAmPmShort(now.getHours(), now.getMinutes())
+    };
+  }
+
+  window.submitInspection = function (btn) {
+    pop(btn);
+    localStorage.setItem(INS_KEY, JSON.stringify(buildInspection('pending')));
+    showInspectOverlay();
+    startInspectPoll();
+  };
+
+  function showInspectOverlay() {
+    inspectSpinner.classList.remove('success');
+    inspectText.textContent = '검사 대기 중';
+    inspectOverlay.classList.add('show');
+  }
+  function hideInspectOverlay() {
+    inspectOverlay.classList.remove('show');
+  }
+  function startInspectPoll() {
+    clearInterval(inspectPoll);
+    inspectPoll = setInterval(checkInspect, 1000);
+  }
+  function checkInspect() {
+    const rec = JSON.parse(localStorage.getItem(INS_KEY) || 'null');
+    if (!rec) { clearInterval(inspectPoll); hideInspectOverlay(); return; }
+    if (rec.status === 'passed') {
+      clearInterval(inspectPoll);
+      onInspectPassed();
+    } else if (rec.status === 'rewrite') {
+      clearInterval(inspectPoll);
+      onInspectRewrite();
+    }
+  }
+  function onInspectPassed() {
+    inspectSpinner.classList.add('success');
+    inspectText.textContent = '검사 완료!';
+    R.noteSubmitted = true;
+    saveR();
+    syncBook();
+    setTimeout(() => {
+      localStorage.removeItem(INS_KEY);
+      window.location.href = 'student-step3.html';
+    }, 1700);
+  }
+  function onInspectRewrite() {
+    localStorage.removeItem(INS_KEY);
+    hideInspectOverlay();
+    // 노트 섹션은 유지, '검사 받기' 버튼 다시 활성화 (입력값은 그대로)
+  }
+
+  // 현재 R 상태를 화면 전체에 반영 (최초 복원 + 선생님 수정 반영 공용)
+  function applyRState() {
+    bookNameEl.value = R.bookName || '';
+    readingInput.value = R.readingProgress || '';
+    renderBook();
+    renderWord();
+    renderQuiz();
+    applyFinished();
+    if (R.noteStage) { lockQuiz(); noteWrap.classList.add('open'); }
+    else { noteWrap.classList.remove('open'); }
+  }
+
+  // 저장된 상태 복원
+  applyRState();
+
+  // 선생님이 독서 정보를 수정하면 학생 화면에도 즉시 반영 (라이브 상태 외부 변경 감지)
+  setInterval(() => {
+    const cur = localStorage.getItem(R_KEY);
+    if (cur === lastRSig) return;       // 변화 없음
+    lastRSig = cur;
+    if (cur == null) return;            // 키 삭제(다른 책 읽기 등) — 무시
+    let parsed;
+    try { parsed = JSON.parse(cur); } catch (e) { return; }
+    R = Object.assign({
+      bookName: '', bookSaved: false, wordScore: null, wordFixed: false,
+      readingProgress: '', finished: false, quizScore: null, noteStage: false,
+      bookId: null, noteSubmitted: false
+    }, parsed);
+    applyRState();
+  }, 1500);
+  // 진행 중인 검사 복원
+  const resumeIns = JSON.parse(localStorage.getItem(INS_KEY) || 'null');
+  if (resumeIns) {
+    if (resumeIns.status === 'pending') {
+      showInspectOverlay();
+      startInspectPoll();
+    } else if (resumeIns.status === 'passed') {
+      showInspectOverlay();
+      onInspectPassed();
+    } else if (resumeIns.status === 'rewrite') {
+      localStorage.removeItem(INS_KEY);
+    }
+  }
+
+  /* ── 책 관리: 다른 책 읽기 / 미완료 책 불러오기 ── */
+  function escapeHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+      {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+    ));
+  }
+  const LOAD_BOOK_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
+  const LOAD_CHEV_SVG = `<svg class="load-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+
+  // 현재 책을 미완료 상태로 보관하고 화면을 빈 상태로 — 새 책 훈련 시작
+  window.startNewBook = function () {
+    // 저장 안 누른 책 읽기 입력값도 보존
+    if (readingInput && !R.finished && readingInput.value) { R.readingProgress = readingInput.value; saveR(); }
+    syncBook();                              // 현재 책(미완료)을 readin_books에 보관
+    localStorage.removeItem(R_KEY);          // 라이브 상태 비우기 → 새 책
+    localStorage.removeItem(INS_KEY);
+    window.location.reload();
+  };
+
+  // 미완료 책 목록 모달
+  window.openLoadModal = function () {
+    const list = getBooks().filter(b =>
+      b.studentId === student.id && !b.completed &&
+      (b.bookName || '').trim() && b.id !== R.bookId
+    );
+    list.sort((a, b) => (a.startDate < b.startDate ? 1 : -1));
+    const body = document.getElementById('load-body');
+    if (list.length === 0) {
+      body.innerHTML = `<div class="load-empty"><div class="ic">📚</div>불러올 미완료 책이 없습니다.</div>`;
+    } else {
+      body.innerHTML = list.map(b => {
+        const steps = [
+          { t: '책 이름',   done: !!(b.bookName || '').trim() },
+          { t: '단어',     done: (b.wordFixed === undefined ? (b.wordScore != null) : !!b.wordFixed) },
+          { t: '책 읽기',   done: !!String(b.readingProgress || '').trim() },
+          { t: '독서 퀴즈', done: !!b.noteStage || (b.quizScore != null && b.quizScore >= 70) },
+          { t: '독서 노트', done: !!b.noteSubmitted }
+        ];
+        const chips = steps.map(s =>
+          `<span class="load-step ${s.done ? 'done' : 'todo'}">${s.done ? '✓' : '·'} ${s.t}</span>`
+        ).join('');
+        return `<div class="load-row" onclick="loadBook('${b.id}')">
+          <div class="load-icon">${LOAD_BOOK_SVG}</div>
+          <div class="load-info">
+            <div class="load-name">${escapeHtml(b.bookName)}</div>
+            <div class="load-steps">${chips}</div>
+          </div>
+          ${LOAD_CHEV_SVG}
+        </div>`;
+      }).join('');
+    }
+    document.getElementById('load-overlay').classList.add('show');
+  };
+  window.closeLoadModal = function () {
+    document.getElementById('load-overlay').classList.remove('show');
+  };
+  document.getElementById('load-overlay').addEventListener('click', (e) => {
+    if (e.target.id === 'load-overlay') closeLoadModal();
+  });
+
+  // 선택한 미완료 책의 정보를 불러와 이어서 훈련
+  window.loadBook = function (bookId) {
+    syncBook();                              // 현재 책 보관
+    const b = getBooks().find(x => x.id === bookId);
+    if (!b) return;
+    const newR = {
+      bookName: b.bookName || '',
+      bookSaved: (b.bookSaved !== undefined) ? !!b.bookSaved : !!(b.bookName || '').trim(),
+      wordScore: (b.wordScore === undefined) ? null : b.wordScore,
+      wordFixed: (b.wordFixed !== undefined) ? !!b.wordFixed : (b.wordScore != null),
+      readingProgress: b.readingProgress || '',
+      finished: !!b.finished,
+      quizScore: (b.quizScore === undefined) ? null : b.quizScore,
+      noteStage: (b.noteStage !== undefined) ? !!b.noteStage : (b.quizScore != null && b.quizScore >= 70),
+      bookId: b.id,
+      noteSubmitted: !!b.noteSubmitted
+    };
+    localStorage.setItem(R_KEY, JSON.stringify(newR));
+    localStorage.removeItem(INS_KEY);
+    window.location.reload();
+  };
+</script>
+</body>
+</html>

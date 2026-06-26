@@ -8,7 +8,8 @@
     signup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
     book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
     hamburger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
-    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'
   };
 
   const TABS = [
@@ -61,6 +62,33 @@
     .menu-tab.active > svg { color: var(--teacher); }
     .menu-tab .mt-txt { display: flex; flex-direction: column; }
     .menu-tab .mt-sub { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+    .menu-spacer { flex: 1 1 auto; }
+    .menu-logout { display: flex; align-items: center; gap: 12px; padding: 13px 13px; border-radius: 13px;
+      border: 1px solid #f0d9d3; background: none; font-size: 15px; font-weight: 700; letter-spacing: -.3px;
+      color: #c0492f; cursor: pointer; text-align: left; transition: background .15s, border-color .15s; }
+    .menu-logout > svg { width: 19px; height: 19px; flex-shrink: 0; }
+    .menu-logout:hover { background: #fdeae5; border-color: #e8c4ba; }
+
+    .lo-overlay { position: fixed; inset: 0; z-index: 300; background: rgba(58,50,42,.42);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+      opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .lo-overlay.show { opacity: 1; pointer-events: auto; }
+    .lo-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      width: 100%; max-width: 330px; padding: 26px 24px 22px; text-align: center;
+      box-shadow: 0 30px 80px rgba(0,0,0,.3); transform: scale(.92); transition: transform .22s cubic-bezier(.16,1,.3,1); }
+    .lo-overlay.show .lo-box { transform: scale(1); }
+    .lo-ic { width: 50px; height: 50px; border-radius: 50%; margin: 0 auto 14px;
+      background: #fdeae5; color: #c0492f; display: flex; align-items: center; justify-content: center; }
+    .lo-ic svg { width: 24px; height: 24px; }
+    .lo-title { font-size: 17.5px; font-weight: 800; letter-spacing: -.4px; color: var(--text); margin-bottom: 6px; }
+    .lo-desc { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 22px; }
+    .lo-actions { display: flex; gap: 9px; }
+    .lo-btn { flex: 1; padding: 12px; border-radius: 11px; font-size: 14.5px; font-weight: 700;
+      cursor: pointer; border: 1px solid var(--border); transition: background .15s, border-color .15s; }
+    .lo-btn.no { background: var(--surface2); color: var(--text); }
+    .lo-btn.no:hover { background: var(--border); }
+    .lo-btn.yes { background: #c0492f; border-color: #c0492f; color: #fff; }
+    .lo-btn.yes:hover { background: #a53d27; }
   `;
 
   function build() {
@@ -94,19 +122,49 @@
         <button class="menu-close" aria-label="닫기">${ICONS.close}</button>
       </div>
       ${tabsHTML}
+      <div class="menu-spacer"></div>
+      <button class="menu-logout" id="menu-logout">${ICONS.logout}<span>로그아웃</span></button>
     </nav>`;
     document.body.appendChild(overlay);
 
+    const logoutModal = document.createElement('div');
+    logoutModal.className = 'lo-overlay';
+    logoutModal.id = 'lo-overlay';
+    logoutModal.innerHTML = `<div class="lo-box">
+      <div class="lo-ic">${ICONS.logout}</div>
+      <div class="lo-title">로그아웃 하시겠어요?</div>
+      <div class="lo-desc">로그아웃하면 로그인 화면으로 돌아갑니다.</div>
+      <div class="lo-actions">
+        <button class="lo-btn no" id="lo-no">아니요</button>
+        <button class="lo-btn yes" id="lo-yes">예</button>
+      </div>
+    </div>`;
+    document.body.appendChild(logoutModal);
+
     overlay.addEventListener('click', e => { if (e.target.id === 'menu-overlay') close(); });
     overlay.querySelector('.menu-close').addEventListener('click', close);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    document.getElementById('menu-logout').addEventListener('click', openLogout);
+    logoutModal.addEventListener('click', e => { if (e.target.id === 'lo-overlay') closeLogout(); });
+    document.getElementById('lo-no').addEventListener('click', closeLogout);
+    document.getElementById('lo-yes').addEventListener('click', doLogout);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (logoutModal.classList.contains('show')) closeLogout();
+      else close();
+    });
   }
 
   function open() { const o = document.getElementById('menu-overlay'); if (o) o.classList.add('show'); }
   function close() { const o = document.getElementById('menu-overlay'); if (o) o.classList.remove('show'); }
+  function openLogout() { const m = document.getElementById('lo-overlay'); if (m) m.classList.add('show'); }
+  function closeLogout() { const m = document.getElementById('lo-overlay'); if (m) m.classList.remove('show'); }
+  function doLogout() {
+    try { sessionStorage.removeItem('readin_teacher'); } catch (e) {}
+    window.location.href = 'index.html';
+  }
 
   if (document.body) build();
   else document.addEventListener('DOMContentLoaded', build);
 
-  window.TeacherMenu = { open, close };
+  window.TeacherMenu = { open, close, openLogout, closeLogout, doLogout };
 })();

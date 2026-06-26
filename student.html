@@ -289,6 +289,19 @@
     box-shadow: none;
   }
   .attendance-btn.done:hover { transform: none; box-shadow: none; }
+
+  /* ── 모바일 (≤480px) ── */
+  @media (max-width: 480px) {
+    .top-header { padding: 18px 18px; gap: 6px; }
+    .top-header.compact { padding: 12px 18px; }
+    .hd-name .name { font-size: 22px; }
+    .hd-name .label, .hd-level .label { font-size: 10.5px; letter-spacing: .4px; }
+    .hd-datetime .date { font-size: 11.5px; margin-bottom: 3px; }
+    .hd-datetime .time { font-size: 28px; letter-spacing: -1px; }
+    .hd-level .level { font-size: 22px; }
+    .main { padding: 40px 20px; justify-content: center; }
+    .attendance-btn { padding: 20px 40px; font-size: 19px; border-radius: 18px; }
+  }
 </style>
 </head>
 <body>

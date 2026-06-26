@@ -70,6 +70,30 @@
   .empty-state { background: var(--surface); border: 1px dashed var(--border); border-radius: 16px;
     text-align: center; padding: 44px 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
   .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* ── 태블릿 (≤768px) ── */
+  @media (max-width: 768px) {
+    .top-header { padding: 12px 16px 12px 64px; grid-template-columns: auto 1fr auto; gap: 8px; }
+    .hd-datetime .time { font-size: 17px; }
+    .hd-datetime .date { font-size: 10px; }
+    .main { padding: 22px 18px 40px; }
+    .page-title { font-size: 20px; }
+  }
+
+  /* ── 모바일 (≤480px) ── */
+  @media (max-width: 480px) {
+    .top-header { padding: 10px 12px 10px 60px; gap: 6px; }
+    .hd-name .name { font-size: 12.5px; }
+    .hd-datetime .time { font-size: 15.5px; }
+    .hd-datetime .date { font-size: 9.5px; }
+    .hd-role .role-tag { font-size: 11px; padding: 3px 9px; }
+    .main { padding: 18px 14px 36px; }
+    .page-title { font-size: 19px; }
+    .search-input { font-size: 16px; }
+    .student-card { padding: 14px 16px; gap: 12px; }
+    .sc-avatar { width: 42px; height: 42px; font-size: 16px; }
+    .sc-name { font-size: 15.5px; }
+  }
 </style>
 </head>
 <body>

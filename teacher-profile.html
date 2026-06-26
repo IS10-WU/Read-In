@@ -176,6 +176,42 @@
     background: var(--text); color: #fff; border-radius: 12px; padding: 13px 22px; font-size: 14px; font-weight: 600;
     opacity: 0; pointer-events: none; transition: all .3s; z-index: 500; box-shadow: 0 12px 30px rgba(0,0,0,.22); white-space: nowrap; }
   .del-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── 태블릿 (≤768px) ── */
+  @media (max-width: 768px) {
+    .top-header { padding: 12px 16px 12px 64px; grid-template-columns: auto 1fr auto; gap: 8px; }
+    .hd-datetime .time { font-size: 17px; }
+    .hd-datetime .date { font-size: 10px; }
+    .main { padding: 22px 18px 40px; }
+    .cal-grid { gap: 4px; }
+  }
+
+  /* ── 모바일 (≤480px) ── */
+  @media (max-width: 480px) {
+    .top-header { padding: 10px 12px 10px 60px; gap: 6px; }
+    .hd-name .name { font-size: 12.5px; }
+    .hd-datetime .time { font-size: 15.5px; }
+    .hd-datetime .date { font-size: 9.5px; }
+    .hd-role .role-tag { font-size: 11px; padding: 3px 9px; }
+    .main { padding: 18px 14px 36px; }
+    .profile-top { gap: 14px; margin-bottom: 18px; }
+    .profile-avatar { width: 60px; height: 60px; font-size: 25px; }
+    .profile-name { font-size: 22px; }
+    .card { padding: 18px 16px 20px; }
+    .field-label { width: 56px; font-size: 12.5px; }
+    .field-input { font-size: 16px; }
+    .cal-top { flex-wrap: wrap; gap: 10px; }
+    .cal-title { font-size: 16px; }
+    .cal-selectors { width: 100%; }
+    .cal-selectors select { flex: 1; }
+    .cal-grid { gap: 3px; }
+    .cal-cell { font-size: 12.5px; border-radius: 8px; gap: 2px; }
+    .cal-dow { font-size: 10.5px; }
+    .cal-badge { font-size: 9px; padding: 0 4px; }
+    .book-name { font-size: 14.5px; }
+    .del-box { padding: 30px 22px 24px; }
+    .del-pw-input { font-size: 16px; }
+  }
 </style>
 </head>
 <body>

@@ -157,6 +157,17 @@
     box-shadow: 0 16px 44px rgba(181,113,63,.45);
   }
   .restart-btn:active { transform: scale(.98); }
+
+  /* ── 모바일 (≤480px) ── */
+  @media (max-width: 480px) {
+    .top-header { padding: 12px 18px; gap: 6px; }
+    .hd-datetime .time { font-size: 17px; }
+    .hd-datetime .date { font-size: 10px; }
+    .main { padding: 36px 20px; }
+    .done-mark { width: 72px; height: 72px; }
+    .done-title { font-size: 21px; }
+    .restart-btn { padding: 20px 40px; font-size: 19px; border-radius: 18px; }
+  }
 </style>
 </head>
 <body>
